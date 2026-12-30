@@ -5,6 +5,29 @@ All notable changes to `swmm-breach` are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.9.0] - 2026-12-30
+
+Correction release. Results from earlier versions should not be used.
+
+### Fixed
+- `load_storage_curve` read SWMM storage curves as volume against depth. SWMM defines them as surface **area** against depth. The curve is now integrated to volume and checked against volumes from the EPA SWMM 5.2.4 engine.
+- `load_storage_curve` treated feet as metres in US-unit projects. It now converts using `FLOW_UNITS`, and the returned node is also in SI.
+- The average breach width from the Froehlich regressions was used as the bottom width, which made breaches too large. The bottom width is now `B_avg - z*h`.
+- The side-slope term of the breach weir used the sharp-crested ratio with a broad-crested coefficient. It now follows critical-flow theory.
+- Default sigmas for Froehlich (1995) now follow Wahl (2004) Table 1 (0.195 and 0.32, were 0.137 and 0.220).
+- Removed the statement that Wahl (2004) recommended Monte Carlo simulation. The paper does not.
+
+### Changed
+- Storage curves that do not start at zero depth now raise `ValueError`.
+- `sample_breach_parameters` also returns `average_width_m`; `bottom_width_m` is now the true bottom width.
+
+### Documentation
+- The docs site builds again, and no longer loads a script from polyfill.io.
+
+### Known issues
+- `paper/jwmm/` is the withdrawn v0.8.0 draft. Its results and some of its claims are wrong; it is kept only for the record.
+- The Froehlich (2008) sigmas have not been checked against the original paper.
+
 ## [0.8.0] - 2026-05-27
 
 - MkDocs Material documentation site at `https://mf4633.github.io/swmm-breach/`

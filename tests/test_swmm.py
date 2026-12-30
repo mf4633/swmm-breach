@@ -42,10 +42,10 @@ def test_parse_curve_handles_type_token_on_first_row_only():
     curves = parse_curves(sections["CURVES"])
     assert "TetonStorage" in curves
     pts = curves["TetonStorage"]
-    # 6 points, first is (0, 0), last is (87, 308e6)
+    # 6 (depth, surface area) points; the area integrates to 308e6 m^3
     assert len(pts) == 6
     assert pts[0] == (0.0, 0.0)
-    assert pts[-1] == (87.0, 308e6)
+    assert pts[-1] == (87.0, 7741143.0)
 
 
 def test_load_storage_curve_applies_invert_offset():
@@ -160,3 +160,36 @@ def test_functional_storage_shape_raises_not_implemented(tmp_path):
     sections = read_sections(inp)
     with pytest.raises(NotImplementedError, match="TABULAR"):
         parse_storage_nodes(sections["STORAGE"])
+
+
+# Volumes reported by the EPA SWMM 5.2.4 engine (Storage Volume Summary) for a
+# storage node with a 10-unit maximum depth held at the given depth, 2026-12-30.
+# These come from the engine, not from this package, so they catch a
+# misreading of the file format that a self-made fixture cannot.
+@pytest.mark.parametrize("units, depth, curve, engine_volume", [
+    ("CMS", 5, ["0 1000", "10 1000"], 5000.0),
+    ("CMS", 5, ["0 0", "10 10000"], 12500.0),
+    ("CMS", 9, ["0 1000", "5 3000"], 25200.0),             # area extrapolated up
+    ("CMS", 9, ["0 3000", "5 1000"], 11250.0),             # ... and down to zero
+    ("CMS", 9, ["0 1000", "4 1000", "5 3000"], 34000.0),
+    ("CFS", 5, ["0 10000", "10 10000"], 50000.0),          # ft, ft^2 -> ft^3
+])
+def test_storage_volume_matches_swmm_engine(tmp_path, units, depth, curve, engine_volume):
+    inp = tmp_path / "s.inp"
+    rows = "\n".join(("C STORAGE " if i == 0 else "C ") + r for i, r in enumerate(curve))
+    inp.write_text(f"[OPTIONS]\nFLOW_UNITS {units}\n[STORAGE]\n"
+                   f"S 100 10 {depth} TABULAR C 0 0\n[CURVES]\n{rows}\n")
+    sc, node = load_storage_curve(inp, "S")
+    to_m = 0.3048 if units == "CFS" else 1.0
+    assert node.invert_elevation == pytest.approx(100 * to_m)
+    assert node.max_depth == pytest.approx(10 * to_m)
+    vol = sc.volume_at((100 + depth) * to_m)
+    assert vol == pytest.approx(engine_volume * to_m ** 3, rel=1e-3)
+
+
+def test_storage_curve_must_start_at_zero_depth(tmp_path):
+    inp = tmp_path / "s.inp"
+    inp.write_text("[OPTIONS]\nFLOW_UNITS CMS\n[STORAGE]\nS 0 10 5 TABULAR C 0 0\n"
+                   "[CURVES]\nC STORAGE 2 4000\nC 10 4000\n")
+    with pytest.raises(ValueError, match="zero depth"):
+        load_storage_curve(inp, "S")

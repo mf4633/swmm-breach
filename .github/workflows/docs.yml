@@ -28,7 +28,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -e ".[docs]"
       - name: Build site
-        run: mkdocs build --strict
+        run: |
+          cp CHANGELOG.md docs/changelog.md
+          cp CONTRIBUTING.md docs/contributing.md
+          mkdocs build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site

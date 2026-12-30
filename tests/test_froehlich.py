@@ -67,3 +67,13 @@ def test_predict_returns_full_geometry():
 def test_side_slope_overtopping_steeper_than_piping():
     assert froehlich.side_slope(FailureMode.OVERTOPPING) == 1.0
     assert froehlich.side_slope(FailureMode.PIPING) == 0.7
+
+
+@pytest.mark.parametrize("volume, height", [(308e6, 86.9), (5e4, 25.0)])
+def test_predicted_section_keeps_the_regression_average_width(volume, height):
+    """B_avg is the mid-height width, so the bottom must be narrower.  The
+    second case is too narrow for the side slope and becomes a triangle."""
+    b_avg = froehlich.average_breach_width(volume, height, FailureMode.PIPING)
+    geom = froehlich.predict(volume, height, height, FailureMode.PIPING)
+    assert geom.average_width_m == pytest.approx(b_avg)
+    assert 0.0 <= geom.bottom_width_m < b_avg

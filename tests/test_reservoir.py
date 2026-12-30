@@ -38,3 +38,14 @@ def test_breach_outflow_grows_with_bottom_width():
     q_narrow = trapezoidal_breach_outflow(2.0, 5.0, 1.0)
     q_wide = trapezoidal_breach_outflow(2.0, 50.0, 1.0)
     assert q_wide > q_narrow
+
+
+def test_breach_outflow_matches_critical_flow_theory():
+    """Broad-crested critical flow: (2/3)^1.5 sqrt(g) for a rectangle and
+    (16/25) sqrt(2g/5) z for a triangle."""
+    g = 9.80665
+    cw = (2 / 3) ** 1.5 * g ** 0.5
+    rect = trapezoidal_breach_outflow(2.0, 10.0, 0.0, weir_coefficient=cw)
+    assert rect == pytest.approx(cw * 10.0 * 2.0 ** 1.5)
+    tri = trapezoidal_breach_outflow(2.0, 0.0, 1.5, weir_coefficient=cw)
+    assert tri == pytest.approx(16 / 25 * (2 * g / 5) ** 0.5 * 1.5 * 2.0 ** 2.5)

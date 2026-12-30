@@ -82,7 +82,7 @@ def main() -> None:
     print(f"Breach height          : {BREACH_HEIGHT_M:.2f} m (NP - structural toe)")
     print()
     print("Froehlich (2008) point estimate:")
-    print(f"  B_avg                : {geom.bottom_width_m:.1f} m")
+    print(f"  B_avg                : {geom.average_width_m:.1f} m")
     print(f"  t_f                  : {geom.formation_time_s/60:.1f} min")
     print()
     print("Deterministic level-pool routing:")

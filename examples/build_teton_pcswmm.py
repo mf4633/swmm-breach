@@ -48,7 +48,7 @@ hg = simulate(
 )
 
 peak = hg.peak_outflow_m3s
-print(f"Breach B_avg      : {geom.bottom_width_m:.1f} m")
+print(f"Breach B_avg      : {geom.average_width_m:.1f} m")
 print(f"Formation time    : {geom.formation_time_s/60:.1f} min")
 print(f"Peak outflow      : {peak:,.0f} m^3/s at {hg.time_to_peak_s/60:.1f} min")
 

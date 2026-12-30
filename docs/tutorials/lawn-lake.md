@@ -57,7 +57,7 @@ print(f"Peak Q 5/50/95: "
 Output:
 
 ```
-Peak Q 5/50/95: 202 / 344 / 539 m^3/s
+Peak Q 5/50/95: 152 / 295 / 523 m^3/s
 ```
 
 ## Result
@@ -67,23 +67,13 @@ Peak Q 5/50/95: 202 / 344 / 539 m^3/s
 | Quantity | Value | vs observed |
 |---|---:|---:|
 | USGS observed peak (Jarrett & Costa) | 510 m³/s | — |
-| Ensemble 5th percentile | 202 m³/s | 40% |
-| Ensemble median | 344 m³/s | 67% |
-| Ensemble 95th percentile | 539 m³/s | 106% |
+| Ensemble 5th percentile | 152 m³/s | 30% |
+| Ensemble median | 295 m³/s | 58% |
+| Ensemble 95th percentile | 523 m³/s | 103% |
 
-The Jarrett-and-Costa observed peak lies within the 5-95 envelope,
-landing near the upper bound. The ensemble median is approximately 32%
-below the observed peak, within the factor-of-two tolerance but
-reflecting the package's tendency to under-predict at intermediate
-scales where breach geometry departs from the linear-growth assumption.
-
-## Why the median runs low
-
-At Lawn Lake scale (~10⁶ m³), the actual breach experienced rapid
-headcut-driven widening that produced a higher peak than the linear-
-growth model predicts. The ensemble nonetheless brackets observed
-because the residual sampling extends far enough above the median to
-reach the observed regime.
+The model underpredicts this failure. The observed peak is at the upper edge of
+the envelope, at about the 94th percentile. With the smaller sigmas used in
+v0.8.0 it falls outside. Do not read this case as a success.
 
 ## Source
 

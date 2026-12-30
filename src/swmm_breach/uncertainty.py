@@ -2,18 +2,17 @@
 parameters, after Wahl (2004).
 
 Wahl [#wahl2004]_ demonstrated that empirical embankment-dam breach
-parameter regressions carry standard errors of estimate (in log10
-units) on the order of 0.1 to 1.0, implying factor-of-2 to factor-of-10
-uncertainty on predicted peak flows.  Yet engineering practice
-overwhelmingly reports a single deterministic peak.  This module
-implements the Monte Carlo response Wahl recommended: sample the
-predicted breach parameters within their published log-normal residual
-distributions, route the breach for each realization, and report the
+parameter regressions carry large prediction uncertainty (his Table 1
+gives +/-2 Se bands of roughly 0.3-1.0 log10 units) and expressed it as
+prediction intervals.  Wahl did not use or recommend Monte Carlo
+simulation; that step is this package's.  It samples the predicted
+breach parameters from log-normal residual distributions, route the breach for each realization, and report the
 resulting ensemble of hydrographs with percentile envelopes.
 
-The default sigma values come from Froehlich (2008)'s Table 11 of
-fitted-vs-observed residuals; users with project-specific calibration
-data can override them.
+Default sigmas: Froehlich (1995) uses half of Wahl's (2004) Table 1
++/-2 Se bands (0.39 for B_avg, 0.64 for t_f).  The Froehlich (2008)
+values have NOT been re-verified against the original paper; override
+them if you have a better source.
 
 References
 ----------
@@ -32,7 +31,7 @@ from typing import Callable, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 
 from . import froehlich, froehlich_1995
-from .breach import BreachGeometry, FailureMode
+from .breach import BreachGeometry, FailureMode, section_from_average_width
 from .hydrograph import simulate
 from .reservoir import StorageCurve
 
@@ -41,9 +40,9 @@ from .reservoir import StorageCurve
 class FroehlichUncertainty:
     """Standard errors of estimate (in log10 units) for Froehlich (2008).
 
-    Defaults are consistent with the residual statistics reported in
-    Froehlich (2008) for the average bottom width and formation-time
-    regressions.  Override for project-specific calibration.
+    Residuals of the average breach width and formation time.  The defaults
+    have not been re-verified against Froehlich (2008).  Override for
+    project-specific calibration.
     """
 
     sigma_log_b_avg: float = 0.1097
@@ -98,8 +97,8 @@ def default_models() -> List[BreachModel]:
             b_avg_fn=froehlich_1995.average_breach_width,
             t_f_fn=lambda v, h, m: froehlich_1995.formation_time(v, h),
             side_slope_fn=froehlich_1995.side_slope,
-            sigma_log_b_avg=0.137,
-            sigma_log_t_f=0.220,
+            sigma_log_b_avg=0.195,  # Wahl (2004) Table 1: 2 Se = 0.39
+            sigma_log_t_f=0.32,     # Wahl (2004) Table 1: 2 Se = 0.64
             weight=1.0,
         ),
     ]
@@ -205,9 +204,8 @@ def sample_breach_parameters(
 ) -> Dict[str, np.ndarray]:
     """Draw ``n_samples`` log-normal MC realizations of B_avg and t_f.
 
-    Wahl (2004) showed that breach-parameter regression residuals are
-    well approximated by a log-normal distribution centered on the
-    predicted value.  Samples are::
+    Residuals are taken as log-normal and centered on the predicted value
+    (Wahl 2004 treats prediction errors in log10 units).  Samples are::
 
         B_i = B_central * 10 ** Z_i,        Z_i ~ Normal(0, sigma_log_B)
         t_i = t_central * 10 ** W_i,        W_i ~ Normal(0, sigma_log_t)
@@ -215,7 +213,7 @@ def sample_breach_parameters(
     Returns
     -------
     dict with arrays of shape ``(n_samples,)`` keyed
-    ``"bottom_width_m"``, ``"formation_time_s"``,
+    ``"average_width_m"``, ``"bottom_width_m"``, ``"formation_time_s"``,
     ``"side_slope_h_per_v"``.
     """
     if n_samples < 1:
@@ -228,10 +226,14 @@ def sample_breach_parameters(
     z_b = rng.normal(0.0, uncertainty.sigma_log_b_avg, n_samples)
     z_t = rng.normal(0.0, uncertainty.sigma_log_t_f, n_samples)
 
+    b_avg = b_central * 10.0 ** z_b
+    z_side = froehlich.side_slope(mode)
+    sections = [section_from_average_width(float(b), height_m, z_side) for b in b_avg]
     return {
-        "bottom_width_m": b_central * 10.0 ** z_b,
+        "average_width_m": b_avg,
+        "bottom_width_m": np.array([s[0] for s in sections]),
         "formation_time_s": t_central * 10.0 ** z_t,
-        "side_slope_h_per_v": np.full(n_samples, froehlich.side_slope(mode)),
+        "side_slope_h_per_v": np.array([s[1] for s in sections]),
     }
 
 
@@ -295,7 +297,7 @@ def ensemble_simulate(
     return EnsembleHydrograph(
         time_s=np.arange(n_steps) * dt_s,
         flows_m3s=flows,
-        sampled_b_avg_m=samples["bottom_width_m"],
+        sampled_b_avg_m=samples["average_width_m"],
         sampled_t_f_s=samples["formation_time_s"],
     )
 
@@ -360,10 +362,13 @@ def ensemble_simulate_multi_model(
 
     invert = crest_elevation_m - height_m
     for i in range(n_samples):
+        bottom, slope = section_from_average_width(
+            float(b_samples[i]), height_m, float(side_samples[i])
+        )
         geom = BreachGeometry(
-            bottom_width_m=float(b_samples[i]),
+            bottom_width_m=bottom,
             height_m=height_m,
-            side_slope_h_per_v=float(side_samples[i]),
+            side_slope_h_per_v=slope,
             formation_time_s=float(t_samples[i]),
             invert_elevation_m=invert,
         )

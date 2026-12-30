@@ -1,7 +1,7 @@
 # Tutorials
 
-Three case studies validating `swmm-breach` against independent reference
-data, in order of scale.
+Three case studies comparing `swmm-breach` with reference peaks, in order of
+scale.
 
 | Tutorial | Volume (m³) | Reference | Mode |
 |---|---:|---|---|
@@ -11,3 +11,7 @@ data, in order of scale.
 
 Each tutorial reproduces the full workflow end-to-end with the same code
 patterns used in the package's automated test suite.
+
+In the figures, the shaded band is the 5-95 % range of flow **at each moment**.
+The "Peak Q" percentiles in the text are of each run's own peak, whenever it
+occurs, so they are higher than the top of the band.

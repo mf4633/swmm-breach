@@ -2,9 +2,22 @@
 
 **Probabilistic dam-breach hydrograph forecasting for EPA SWMM and PCSWMM.**
 
+> **Correction, version 0.9.0 (30 December 2026).** Versions 0.8.0 and earlier
+> give wrong results. Do not rely on them, and recheck any work that used them.
+>
+> - Storage curves read from a SWMM `.inp` were taken as volume. SWMM defines
+>   them as surface area.
+> - Feet were read as metres in US-unit projects.
+> - The regression's average breach width was used as the bottom width, which
+>   made breaches too large.
+> - The side-slope term of the breach weir was wrong.
+>
+> The validation figures in EarthArXiv preprint 13032 and in the Zenodo archives
+> of those versions are affected. See the [changelog](changelog.md).
+
 `swmm-breach` is a small, MIT-licensed Python package that adds dam-breach
 hydrograph generation to EPA SWMM and PCSWMM models. It implements the
-Froehlich (1995, 2008) breach parameter regressions, Wahl (2004)-style
+Froehlich (1995, 2008) breach parameter regressions,
 Monte Carlo uncertainty propagation, multi-model ensemble averaging, and
 end-to-end `.inp` / `.out` integration.
 
@@ -18,9 +31,7 @@ out to HEC-RAS (losing the SWMM network model) or hand-construct the
 breach boundary in spreadsheets.
 
 Meanwhile, Wahl (2004) showed two decades ago that the dominant breach
-parameter regressions carry factor-of-2 to factor-of-10 uncertainty on
-peak discharge, and recommended Monte Carlo simulation as the
-appropriate response. Most engineering practice still reports a single
+parameter regressions carry large prediction uncertainty. Most engineering practice still reports a single
 deterministic peak.
 
 `swmm-breach` closes both gaps in one ~1,500-LOC Python package.
@@ -53,15 +64,19 @@ print(f"Peak Q 5/50/95: {ens.peak_percentile(5):,.0f} / "
 
 ## Validation
 
-Three reference cases spanning four orders of magnitude in reservoir
-volume; the probabilistic 5-95 envelope brackets the reference peak in
-every case.
+Three reference cases, 2,000 draws each:
 
-| Case | Volume (m³) | Reference peak | Source | In envelope |
-|---|---:|---:|---|:---:|
-| [Anson Lower Lagoon (2026)](tutorials/anson.md) | 7.9 × 10⁴ | 122 m³/s | HEC-RAS 6.6 2D | yes |
-| [Lawn Lake Dam (1982)](tutorials/lawn-lake.md) | 8.0 × 10⁵ | 510 m³/s | Jarrett & Costa USGS | yes |
-| [Teton Dam (1976)](tutorials/teton.md) | 3.1 × 10⁸ | 50,000-80,000 m³/s | Wahl (2004) | yes |
+| Case | Volume (m³) | Reference peak (m³/s) | Single estimate | Ensemble 5 / 50 / 95 % |
+|---|---:|---:|---:|---:|
+| [Anson Lower Lagoon (2026)](tutorials/anson.md) | 7.9 × 10⁴ | 122 (HEC-RAS model, not a measurement) | 122 | 57 / 113 / 209 |
+| [Lawn Lake Dam (1982)](tutorials/lawn-lake.md) | 8.0 × 10⁵ | 510 | 326 | 152 / 295 / 523 |
+| [Teton Dam (1976)](tutorials/teton.md) | 3.1 × 10⁸ | 50,000-80,000 | 106,000 | 40,000 / 94,000 / 179,000 |
+
+These are comparisons, not proof of skill. The envelopes span a factor of
+three to four, so containing a reference value is weak evidence. Lawn Lake is
+at the upper edge of its envelope and falls outside it with slightly smaller
+sigmas. The Anson reference is another model. Three cases cannot show that the
+percentiles are calibrated.
 
 ## Next steps
 

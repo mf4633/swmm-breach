@@ -4,7 +4,7 @@ Unlike :mod:`test_output`, which round-trips the reader against fixtures
 this package writes itself, this module reads
 ``tests/data/teton_real_engine.out`` -- produced by the unmodified
 **EPA SWMM 5.2.4** engine (``runswmm.exe``) routing
-``examples/teton_pcswmm_example.inp``. The same file is produced
+the v0.8.0 version of ``examples/teton_pcswmm_example.inp``. The same file is produced
 byte-for-byte by PCSWMM Professional 2D, which embeds the same engine.
 
 The expected values below are the independent ground truth printed in the

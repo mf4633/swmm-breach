@@ -4,7 +4,9 @@ Only the sections needed for breach work are parsed:
 
 - ``[STORAGE]`` — storage nodes with ``SHAPE = TABULAR`` (curve-based);
   functional shapes raise NotImplementedError.
-- ``[CURVES]`` — STORAGE-type stage-storage curves referenced by storage nodes.
+- ``[CURVES]`` — STORAGE-type curves (surface area vs depth) referenced by
+  storage nodes, integrated here to volume.
+- ``[OPTIONS]`` — ``FLOW_UNITS``, which sets feet or metres.
 
 The output of :func:`format_inflows_block` is a string that can be pasted
 directly into an ``.inp`` file's ``[TIMESERIES]`` and ``[INFLOWS]`` sections,
@@ -128,6 +130,10 @@ def load_storage_curve(
 ) -> Tuple[StorageCurve, StorageNode]:
     """Build a :class:`StorageCurve` from a named storage node in an ``.inp``.
 
+    SWMM storage curves list surface area against depth; this integrates them
+    to volume.  Everything returned, including the node's elevations and
+    depths, is in SI units whatever the project's ``FLOW_UNITS``.
+
     The curve's stage axis is shifted by the node's invert elevation, so
     ``StorageCurve.stage_m`` is in absolute elevation units (matching the
     invert + depth convention used elsewhere in swmm-breach).
@@ -152,14 +158,70 @@ def load_storage_curve(
             f"Curve {node.curve_name!r} (referenced by {node_name!r}) "
             f"not found in [CURVES]"
         )
+    to_m = _length_to_m(sections)
+    node = StorageNode(
+        name=node.name,
+        invert_elevation=node.invert_elevation * to_m,
+        max_depth=node.max_depth * to_m,
+        initial_depth=node.initial_depth * to_m,
+        curve_name=node.curve_name,
+    )
     points = sorted(curves[node.curve_name], key=lambda p: p[0])
-    depth = np.array([p[0] for p in points], dtype=float)
-    volume = np.array([p[1] for p in points], dtype=float)
+    depth = np.array([p[0] for p in points], dtype=float) * to_m
+    area = np.array([p[1] for p in points], dtype=float) * to_m ** 2
+    d, volume = _integrate_area(depth, area, node.max_depth, node.curve_name)
 
     return (
-        StorageCurve(stage_m=node.invert_elevation + depth, volume_m3=volume),
+        StorageCurve(stage_m=node.invert_elevation + d, volume_m3=volume),
         node,
     )
+
+
+def _length_to_m(sections: Dict[str, List[str]]) -> float:
+    """Metres per project length unit, from ``[OPTIONS] FLOW_UNITS``.
+
+    SWMM's default is CFS, so US units apply when the option is absent.
+    """
+    units = "CFS"
+    for line in sections.get("OPTIONS", []):
+        toks = line.split()
+        if len(toks) >= 2 and toks[0].upper() == "FLOW_UNITS":
+            units = toks[1].upper()
+    if units in ("CFS", "GPM", "MGD"):
+        return 0.3048
+    if units in ("CMS", "LPS", "MLD"):
+        return 1.0
+    raise ValueError(f"Unknown FLOW_UNITS {units!r}")
+
+
+def _integrate_area(
+    depth: np.ndarray, area: np.ndarray, max_depth: float, name: str
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Depth-volume table from a SWMM storage curve (surface AREA vs depth).
+
+    Matches the EPA SWMM 5.2.4 engine: area is linear between points and, past
+    the last point, continues at the slope of the last segment but not below
+    zero.
+    """
+    if len(depth) < 2:
+        raise ValueError(f"Storage curve {name!r} needs at least two points")
+    if depth[0] != 0.0:
+        raise ValueError(
+            f"Storage curve {name!r} starts at depth {depth[0]:g} m; add a point "
+            "at zero depth so that the volume below it is defined"
+        )
+    slope = (area[-1] - area[-2]) / (depth[-1] - depth[-2])
+    grid = [np.linspace(0.0, max_depth, 501), depth[depth <= max_depth]]
+    if slope < 0.0:
+        dry = depth[-1] - area[-1] / slope    # where the area reaches zero
+        if depth[-1] < dry < max_depth:
+            grid.append(np.array([dry]))
+    d = np.unique(np.concatenate(grid))
+    a = np.interp(d, depth, area)
+    past = d > depth[-1]
+    a[past] = np.maximum(area[-1] + slope * (d[past] - depth[-1]), 0.0)
+    v = np.concatenate([[0.0], np.cumsum(0.5 * (a[1:] + a[:-1]) * np.diff(d))])
+    return d, v
 
 
 # ---------------------------------------------------------------------------

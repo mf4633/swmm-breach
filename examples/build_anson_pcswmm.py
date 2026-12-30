@@ -72,7 +72,7 @@ hg = simulate(
 )
 
 peak_cfs = hg.peak_outflow_m3s * CMS_TO_CFS
-print(f"Breach B_avg      : {geom.bottom_width_m / M_PER_FT:.1f} ft")
+print(f"Breach B_avg      : {geom.average_width_m / M_PER_FT:.1f} ft")
 print(f"Formation time    : {geom.formation_time_s/60:.1f} min")
 print(f"Peak outflow      : {peak_cfs:,.0f} cfs at {hg.time_to_peak_s/60:.1f} min")
 print(f"HEC-RAS reference : {HEC_RAS_PEAK_CFS:,.0f} cfs")

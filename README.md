@@ -8,6 +8,19 @@
 
 Probabilistic dam-breach hydrograph forecasting for EPA SWMM and PCSWMM users.
 
+> **Correction, version 0.9.0 (30 December 2026).** Versions 0.8.0 and earlier
+> give wrong results. Do not rely on them, and recheck any work that used them.
+>
+> - Storage curves read from a SWMM `.inp` were taken as volume. SWMM defines
+>   them as surface area.
+> - Feet were read as metres in US-unit projects.
+> - The regression's average breach width was used as the bottom width, which
+>   made breaches too large.
+> - The side-slope term of the breach weir was wrong.
+>
+> The validation figures in EarthArXiv preprint 13032 and in the Zenodo archives
+> of those versions are affected. See the [changelog](CHANGELOG.md).
+
 `swmm-breach` predicts embankment-dam breach geometry from published
 empirical regressions (Froehlich 2008) and routes the breach through a
 reservoir storage curve to produce an outflow hydrograph that can be fed
@@ -15,18 +28,18 @@ back into SWMM as an `INFLOWS` time series.
 
 ## Status
 
-v0.7.0. Implemented:
+v0.9.0. Implemented:
 
 - Froehlich (2008) and Froehlich (1995) breach parameter regressions
   (`B_avg`, `t_f`) for piping and overtopping failure modes
 - Trapezoidal-breach broad-crested-weir outflow
 - Level-pool reservoir routing with linear breach growth
-- **Wahl (2004)-style Monte Carlo uncertainty propagation** with
+- **Monte Carlo propagation of breach-parameter uncertainty** with
   ensemble hydrographs and percentile envelopes
 - **Multi-model uncertainty**: ensemble can sample across both
   parameter and model uncertainty (Froehlich 2008 vs. 1995)
 - SWMM 5.x `.inp` integration (pre-processing): parse `[STORAGE]`
-  (TABULAR) + `[CURVES]`, emit pasteable `[TIMESERIES]` + `[INFLOWS]`
+  (TABULAR) + `[CURVES]` (area curves, integrated to volume; feet or metres), emit pasteable `[TIMESERIES]` + `[INFLOWS]`
   blocks with CFS/CMS conversion
 - SWMM 5.x `.out` integration (post-processing): read header, node and
   link time series for the standard reporting variables, validated
@@ -114,10 +127,9 @@ Paste the printed snippet into the project's `.inp` and re-run SWMM.
 
 ## Probabilistic forecasting
 
-Wahl (2004) showed that the Froehlich-class regressions carry
-factor-of-2 to factor-of-10 uncertainty on peak breach discharge.
-`swmm_breach.uncertainty` propagates this Monte Carlo through the
-routing:
+Wahl (2004) showed that breach-parameter regressions carry large
+prediction uncertainty (bands of about +/-0.3 to 1.0 log10 units).
+`swmm_breach.uncertainty` samples that uncertainty and routes each draw:
 
 ```python
 import numpy as np
@@ -147,10 +159,9 @@ print(f"5/50/95 peak Q: "
       f"{ens.peak_percentile(95):,.0f} m^3/s")
 ```
 
-For the Teton Dam scenario above, the multi-model 5-95 envelope
-(53,000-186,000 m^3/s) brackets the historically reported peak of
-approximately 50,000-80,000 m^3/s, while a single deterministic point
-estimate (119,000 m^3/s) overshoots the observed range by ~80 %.
+For the Teton Dam scenario above, the multi-model 5-95 envelope is
+40,000-179,000 m^3/s and the single estimate is 106,000 m^3/s. The
+historically reported peak is about 50,000-80,000 m^3/s.
 
 To plot the ensemble envelope, install with the `viz` extra:
 
@@ -187,17 +198,35 @@ formulas:
 
 | Parameter            | Observed | Predicted |
 |----------------------|---------:|----------:|
-| Average bottom width |    151 m |    ~168 m |
+| Average width        |    151 m |    ~168 m |
 | Formation time       |  1.25 hr |   ~1.13 hr |
+
+Peak discharge, 2,000 draws per case:
+
+| Case | Volume (m³) | Reference peak (m³/s) | Single estimate | Ensemble 5 / 50 / 95 % |
+|---|---:|---:|---:|---:|
+| Anson Lower Lagoon (2026) | 7.9 × 10⁴ | 122 (HEC-RAS model, not a measurement) | 122 | 57 / 113 / 209 |
+| Lawn Lake Dam (1982) | 8.0 × 10⁵ | 510 | 326 | 152 / 295 / 523 |
+| Teton Dam (1976) | 3.1 × 10⁸ | 50,000-80,000 | 106,000 | 40,000 / 94,000 / 179,000 |
+
+These are comparisons, not proof of skill. The envelopes span a factor of
+three to four, so containing a reference value is weak evidence. Lawn Lake is
+at the upper edge of its envelope and falls outside it with slightly smaller
+sigmas. The Anson reference is another model. Three cases cannot show that the
+percentiles are calibrated.
 
 See `tests/test_froehlich.py` for the assertions, and
 `tests/test_hydrograph.py` for the end-to-end routing test.
+
+Storage volumes read from `.inp` files are tested against volumes reported by
+the EPA SWMM 5.2.4 engine (`tests/test_swmm.py`).
 
 The `.out` binary reader is validated end-to-end against real engine
 output: `examples/build_teton_pcswmm.py` writes a complete, runnable
 `.inp` (breach hydrograph as `[INFLOWS]` routed down a trapezoidal
 channel to a free outfall), and `tests/test_output_real_engine.py`
-reads the EPA SWMM 5.2.4 `.out` produced from it, confirming the parsed
+reads an EPA SWMM 5.2.4 `.out` produced from an earlier version of that
+model, confirming the parsed
 node depths, link flows, and outfall mass balance match the engine's own
 `.rpt` summary. The same `.inp` opens and runs unchanged in PCSWMM
 Professional 2D.
@@ -205,14 +234,15 @@ Professional 2D.
 ## Citing swmm-breach
 
 If you use `swmm-breach` in published or regulatory work, please cite the
-preprint and the archived release:
+release you used. The preprint describes v0.8.0 or earlier, and its results
+need the correction above:
 
 > Flynn, M. B. (2026). *swmm-breach: Probabilistic dam-breach hydrograph
 > forecasting integrated with EPA SWMM and PCSWMM.* EarthArXiv preprint
 > 13032. https://eartharxiv.org/repository/view/13032/
 >
-> Flynn, M. B. (2026). *mf4633/swmm-breach: v0.7.0* (v0.7.0). Zenodo.
-> https://doi.org/10.5281/zenodo.20172074
+> Flynn, M. B. (2026). *mf4633/swmm-breach* (state the version). Zenodo.
+> https://doi.org/10.5281/zenodo.20172073
 
 BibTeX:
 
@@ -229,11 +259,11 @@ BibTeX:
 
 @software{flynn2026swmmbreach_code,
   author    = {Flynn, Michael B.},
-  title     = {mf4633/swmm-breach: v0.7.0},
-  version   = {v0.7.0},
+  title     = {mf4633/swmm-breach},
+  version   = {state the version you used},
   year      = {2026},
   publisher = {Zenodo},
-  doi       = {10.5281/zenodo.20172074},
+  doi       = {10.5281/zenodo.20172073},
   url       = {https://github.com/mf4633/swmm-breach}
 }
 ```

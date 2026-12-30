@@ -25,7 +25,7 @@ geom = froehlich.predict(
     mode=FailureMode.PIPING,
 )
 print("=== Froehlich (2008) breach geometry ===")
-print(f"  B_avg          : {geom.bottom_width_m:.1f} m   (Teton observed 151)")
+print(f"  B_avg          : {geom.average_width_m:.1f} m   (Teton observed 151)")
 print(f"  t_f            : {geom.formation_time_s/60:.1f} min   (observed 75)")
 print(f"  side slope H:V : {geom.side_slope_h_per_v}")
 print(f"  invert elev    : {geom.invert_elevation_m:.1f} m")

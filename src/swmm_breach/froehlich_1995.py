@@ -20,13 +20,13 @@ Engineering, San Antonio, TX, 887-891.
 
 from __future__ import annotations
 
-from .breach import BreachGeometry, FailureMode
+from .breach import BreachGeometry, FailureMode, section_from_average_width
 
 
 def average_breach_width(
     volume_m3: float, height_m: float, mode: FailureMode
 ) -> float:
-    """Average breach bottom width B_avg [m].
+    """Average breach width B_avg [m] (at mid-height, not the bottom width).
 
     Froehlich (1995):  B_avg = 0.1803 * K_o * V_w^0.32 * h_b^0.19
         K_o = 1.4 (overtopping), 1.0 (piping)
@@ -58,10 +58,13 @@ def predict(
     mode: FailureMode,
 ) -> BreachGeometry:
     """Full :class:`BreachGeometry` from Froehlich (1995) regressions."""
+    bottom, slope = section_from_average_width(
+        average_breach_width(volume_m3, height_m, mode), height_m, side_slope(mode)
+    )
     return BreachGeometry(
-        bottom_width_m=average_breach_width(volume_m3, height_m, mode),
+        bottom_width_m=bottom,
         height_m=height_m,
-        side_slope_h_per_v=side_slope(mode),
+        side_slope_h_per_v=slope,
         formation_time_s=formation_time(volume_m3, height_m),
         invert_elevation_m=crest_elevation_m - height_m,
     )

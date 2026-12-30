@@ -32,7 +32,10 @@ print(f"Max depth: {node.max_depth:.2f} m")
 print(f"Volume at crest: {sc.volume_at(node.invert_elevation + node.max_depth):,.0f} m^3")
 ```
 
-Only `SHAPE = TABULAR` storage is supported in v0.7. Functional shapes
+SWMM storage curves list surface area against depth; they are integrated to
+volume. Everything returned is in metres, whatever the project's `FLOW_UNITS`.
+
+Only `SHAPE = TABULAR` storage is supported. Functional shapes
 raise an explicit `NotImplementedError` so input mistakes fail loudly.
 
 ## 2. Predicting the breach geometry
@@ -58,8 +61,8 @@ geom_1995 = froehlich_1995.predict(
     mode=FailureMode.PIPING,
 )
 
-print(f"2008: B_avg={geom_2008.bottom_width_m:.1f}m  t_f={geom_2008.formation_time_s/60:.1f}min")
-print(f"1995: B_avg={geom_1995.bottom_width_m:.1f}m  t_f={geom_1995.formation_time_s/60:.1f}min")
+print(f"2008: B_avg={geom_2008.average_width_m:.1f}m  t_f={geom_2008.formation_time_s/60:.1f}min")
+print(f"1995: B_avg={geom_1995.average_width_m:.1f}m  t_f={geom_1995.formation_time_s/60:.1f}min")
 ```
 
 See [Theory](theory.md) for the regression equations.
@@ -85,9 +88,9 @@ practice, use the probabilistic ensemble below.
 
 ## 4. Probabilistic ensemble (recommended)
 
-The single-realization point estimate misses observed peaks by 80% at
-large-dam scale ([Teton tutorial](tutorials/teton.md)). The probabilistic
-multi-model ensemble brackets observed peaks across all scales:
+A single estimate hides large uncertainty. The ensemble shows it, but its
+percentiles have not been shown to be calibrated (see the
+[validation table](index.md#validation)):
 
 ```python
 from swmm_breach.uncertainty import ensemble_simulate_multi_model
@@ -162,14 +165,15 @@ print(f"Max downstream depth: {depth.max():.2f} m at t={t[depth.argmax()]/60:.1f
 
 ## Common pitfalls
 
-- **Unit mismatch.** `swmm-breach` is internally SI (m, m³, m³/s). If your
+- **Unit mismatch.** `swmm-breach` is internally SI (m, m³, m³/s), and
+  `load_storage_curve` converts to SI for you. If your
   SWMM project uses CFS, pass `units="CFS"` to
   [`format_inflows_block`][swmm_breach.swmm.format_inflows_block] to
   convert at the boundary.
-- **Functional storage shapes.** Only TABULAR storage works in v0.7.
+- **Functional storage shapes.** Only TABULAR storage works, and the curve must start at
+  zero depth.
 - **Linear breach growth assumption.** The package assumes the breach
   grows linearly from zero width over the formation time. This
   approximation breaks down at large-dam scales where headcut migration
-  dominates; the deterministic point estimate over-predicts peaks at
-  Teton scale by approximately 80% for this reason. The probabilistic
-  envelope is the recommended representation; see the [Teton tutorial](tutorials/teton.md).
+  dominates; the single estimate for Teton is about 106,000 m³/s against a
+  reported 50,000-80,000 m³/s. See the [Teton tutorial](tutorials/teton.md).

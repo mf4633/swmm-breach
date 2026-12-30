@@ -81,6 +81,6 @@ companion runnable script in `examples/`. A new case should:
 
 ## Code of Conduct
 
-This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). By
+This project follows the [Contributor Covenant](https://www.contributor-covenant.org/). By
 participating, you agree to uphold it. Report unacceptable behaviour to
 michaelbflynn@gmail.com.

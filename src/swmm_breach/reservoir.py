@@ -4,7 +4,13 @@ from dataclasses import dataclass
 
 import numpy as np
 
-C_WEIR_BROAD_CRESTED = 1.7  # SI broad-crested weir coefficient
+C_WEIR_BROAD_CRESTED = 1.7  # SI broad-crested weir coefficient, (2/3)^1.5 * sqrt(g)
+
+# Critical flow over a broad crest gives (2/3)^1.5 sqrt(g) B h^1.5 for a
+# rectangular section and (16/25) sqrt(2g/5) z h^2.5 for a triangular one.
+# Their ratio is used for the side-slope term.  (8/15 : 2/3 would be the
+# sharp-crested ratio and does not belong with C = 1.7.)
+TRIANGULAR_TO_RECTANGULAR = (16.0 / 25.0) * (2.0 / 5.0) ** 0.5 / (2.0 / 3.0) ** 1.5
 
 
 @dataclass
@@ -44,7 +50,7 @@ def trapezoidal_breach_outflow(
     Treats the breach as a broad-crested weir with rectangular and
     triangular components:
 
-        Q = C * B * h^1.5  +  (8/15) * C * (H:V) * h^2.5
+        Q = C * B * h^1.5  +  0.744 * C * (H:V) * h^2.5
 
     where ``head_m`` is the vertical distance from the upstream water
     surface down to the current breach invert.
@@ -52,5 +58,8 @@ def trapezoidal_breach_outflow(
     if head_m <= 0.0 or bottom_width_m < 0.0:
         return 0.0
     rect = weir_coefficient * bottom_width_m * head_m ** 1.5
-    tri = (8.0 / 15.0) * weir_coefficient * side_slope_h_per_v * head_m ** 2.5
+    tri = (
+        TRIANGULAR_TO_RECTANGULAR
+        * weir_coefficient * side_slope_h_per_v * head_m ** 2.5
+    )
     return rect + tri

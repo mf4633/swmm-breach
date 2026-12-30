@@ -10,7 +10,7 @@ References section at `paper/jwmm/manuscript.md`.
 ### Froehlich (2008)
 
 Fit to a database of 74 historical embankment-dam failures. Predicts the
-average breach bottom width and the formation time as:
+average breach width (at mid-height) and the formation time as:
 
 $$B_{avg} = 0.27 \, K_o \, V_w^{0.32} \, h_b^{0.04}$$
 
@@ -43,19 +43,23 @@ sampling.
 Outflow through the developing trapezoidal breach is computed as a
 broad-crested weir with rectangular and triangular components:
 
-$$Q = C_w \, B \, h^{1.5} + \frac{8}{15} \, C_w \, z \, h^{2.5}$$
+$$Q = C_w \, B \, h^{1.5} + 0.744 \, C_w \, z \, h^{2.5}$$
 
 where:
 
 - $C_w = 1.7$ m$^{0.5}$/s is the broad-crested weir coefficient (SI)
-- $B$ is the current bottom width (metres)
+- $B$ is the current bottom width (metres); at full development it is
+  $B_{avg} - z\,h_b$. If that is negative, the breach is a triangle with the
+  same average width
 - $z$ is the side slope (H per V)
 - $h$ is the current head from the upstream water surface to the breach invert (metres)
+- $0.744$ is the ratio of the triangular to the rectangular critical-flow
+  coefficient, $\frac{16}{25}\sqrt{2/5} \,/\, (2/3)^{3/2}$
 
 ## Breach growth model
 
 The breach is assumed to grow linearly from zero bottom width and zero
-vertical extent to its fully-developed $B_{avg}$ and $h_b$ over the
+vertical extent to its fully-developed bottom width and $h_b$ over the
 formation time $t_f$. This is the simplest possible representation and
 the standard engineering simplification for empirical breach forecasting.
 
@@ -76,7 +80,10 @@ default), and $Q$ is the breach outflow computed above. The water
 surface elevation is recovered at each step from the inverse of the
 stage-storage curve via linear interpolation.
 
-## Wahl (2004) Monte Carlo uncertainty propagation
+## Monte Carlo uncertainty propagation
+
+Wahl (2004) reported prediction intervals for these regressions. He did not
+use or recommend Monte Carlo simulation; that step is this package's.
 
 For each Monte Carlo realization, the breach width $B_{avg}$ and
 formation time $t_f$ are drawn from log-normal residual distributions
@@ -88,11 +95,10 @@ $$t_{f,i} = t_{f,central} \cdot 10^{Z_{t,i}}, \quad Z_{t,i} \sim \mathcal{N}(0, 
 
 The default residual standard deviations for Froehlich (2008) are
 $\sigma_{\log B_{avg}} = 0.110$ and $\sigma_{\log t_f} = 0.197$,
-consistent with the residual statistics reported in Froehlich's
-paper. For Froehlich (1995) the defaults are
-$\sigma_{\log B_{avg}} = 0.137$ and $\sigma_{\log t_f} = 0.220$,
-reflecting the larger residuals of the older regression's smaller
-fitted dataset.
+which have not been re-verified against the original paper. For
+Froehlich (1995) the defaults are $\sigma_{\log B_{avg}} = 0.195$ and
+$\sigma_{\log t_f} = 0.32$, half of the $\pm 2 S_e$ bands in Wahl (2004),
+Table 1.
 
 These defaults can be overridden for project-specific calibration:
 
@@ -115,7 +121,7 @@ arbitrary user-defined models.
 
 The result captures both:
 
-- **Parametric uncertainty** (within-model residual sampling) — Wahl 2004's recommendation
+- **Parametric uncertainty** (within-model residual sampling)
 - **Epistemic uncertainty** (which regression family is appropriate) — extension to multi-model
 
 ## References

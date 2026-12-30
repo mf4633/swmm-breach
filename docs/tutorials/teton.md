@@ -5,11 +5,8 @@ scale embankment-dam failure case in the breach-hydrology literature.
 The reservoir released approximately 3.08 × 10⁸ m³ in roughly
 1.25 hours; eleven people died downstream.
 
-This tutorial demonstrates the most important result in this package:
-**at large-dam scale the deterministic single-model point estimate
-misses the observed peak by ~80%, but the multi-model probabilistic
-envelope brackets it.** This is the practical demonstration of Wahl's
-(2004) two-decade-old recommendation.
+This tutorial compares a single estimate and an ensemble with the reported
+peak.
 
 ## Embankment parameters
 
@@ -24,7 +21,7 @@ envelope brackets it.** This is the practical demonstration of Wahl's
 
 Parameters are from the Wahl (2004) compilation.
 
-## Deterministic point estimate (off by 80%)
+## Deterministic point estimate
 
 ```python
 import numpy as np
@@ -42,18 +39,16 @@ geom = froehlich.predict(
 hg = simulate(geom, storage, 87.0, 87.0, dt_s=10.0, duration_s=4*3600)
 
 print(f"Deterministic peak: {hg.peak_outflow_m3s:,.0f} m^3/s")
-# Output: 119,259 m^3/s -- ~80% above observed range
+# Output: about 106,000 m^3/s
 ```
 
 The Froehlich (2008) breach geometry is reasonable (B_avg 168 m vs
 observed 151 m; t_f 67.9 min vs observed 75 min, both within the 25%
-accuracy typical of empirical regressions). The over-prediction is
-in the **routing**, not in the regression — it reflects the broad-
-crested-weir + linear-breach-growth simplifications, which cannot
-resolve the headcut-driven progressive widening characteristic of the
-real Teton failure.
+accuracy typical of empirical regressions). The peak is still about a
+third above the top of the reported range. The linear breach growth and
+the weir equation are likely contributors, but that has not been tested.
 
-## Probabilistic ensemble (brackets observed)
+## Probabilistic ensemble
 
 ```python
 from swmm_breach.uncertainty import ensemble_simulate_multi_model
@@ -80,7 +75,7 @@ print(f"Peak Q 5/50/95: "
 Output:
 
 ```
-Peak Q 5/50/95: 53,000 / 108,000 / 186,000 m^3/s
+Peak Q 5/50/95: 40,344 / 93,579 / 178,820 m^3/s
 ```
 
 ## Result
@@ -90,28 +85,13 @@ Peak Q 5/50/95: 53,000 / 108,000 / 186,000 m^3/s
 | Quantity | Value | vs observed |
 |---|---:|---:|
 | Observed peak (Wahl 2004) | 50,000-80,000 m³/s | — |
-| Deterministic point estimate | 119,000 m³/s | +80% |
-| **Ensemble 5th percentile** | **53,000 m³/s** | **coincident with lower obs bound** |
-| Ensemble median | 108,000 m³/s | +35% |
-| Ensemble 95th percentile | 186,000 m³/s | upper tail |
+| Deterministic point estimate | 106,000 m³/s | above the range |
+| Ensemble 5th percentile | 40,000 m³/s | below the range |
+| Ensemble median | 94,000 m³/s | above the range |
+| Ensemble 95th percentile | 179,000 m³/s | above the range |
 
-The historically reported peak range lies within the 5-95 envelope,
-with the 5th percentile essentially coincident with the lower observed
-bound.
-
-## The key takeaway
-
-At large reservoir scales, **single-value breach predictions are
-systematically misleading.** The deterministic point estimate of
-119,000 m³/s would lead an engineer to over-design downstream
-infrastructure by ~50%, with all the cost consequences that implies.
-The probabilistic representation makes the actual uncertainty visible
-and provides a defensible engineering basis for risk-informed design.
-
-This is exactly the argument Wahl (2004) made two decades ago. The
-contribution of `swmm-breach` is to make Wahl's recommended workflow
-available as a pip-installable open-source tool integrated with the
-SWMM modeling ecosystem.
+The reported range lies inside the envelope, but the envelope spans more than a
+factor of four and its median is high.
 
 ## Source
 

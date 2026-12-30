@@ -1,5 +1,10 @@
 # JWMM paper — swmm-breach
 
+**Do not use or submit this draft (30 December 2026).** Its results come from
+v0.8.0, which had errors corrected in v0.9.0 (see `CHANGELOG.md`). It also
+wrongly says that Wahl (2004) recommended Monte Carlo simulation, and that the
+envelope brackets every case. It was never submitted to JWMM.
+
 Target venue: **Journal of Water Management Modeling (JWMM)**, CHI — the
 applied, SWMM/PCSWMM-adjacent home for this work. This is the **only**
 active manuscript; the prior EMS, SoftwareX, and JOSS drafts were removed

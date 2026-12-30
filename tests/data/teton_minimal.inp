@@ -13,11 +13,12 @@ FLOW_ROUTING         DYNWAVE
 TetonRes         900.0    87.0       87.0        TABULAR    TetonStorage                 0        0
 
 [CURVES]
+;; Y = surface area (m2), as SWMM defines it; integrates to 308e6 m3 at 87 m
 ;;Name           Type       X-Value    Y-Value
 ;;-------------- ---------- ---------- ----------
 TetonStorage     STORAGE    0          0
-TetonStorage                20         12000000
-TetonStorage                40         60000000
-TetonStorage                60         160000000
-TetonStorage                80         290000000
-TetonStorage                87         308000000
+TetonStorage                20         1325000
+TetonStorage                40         3045000
+TetonStorage                60         4953000
+TetonStorage                80         6996000
+TetonStorage                87         7741143

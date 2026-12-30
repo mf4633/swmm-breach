@@ -18,6 +18,8 @@ TITLE PAGE (separate upload — omit from anonymized review copy):
   outside that employment. Full statement in the cover letter.
 -->
 
+> **Not for use.** This draft reports results from v0.8.0 that were corrected in v0.9.0. See `README.md` in this folder.
+
 # swmm-breach: Probabilistic dam-breach hydrograph forecasting integrated with EPA SWMM and PCSWMM
 
 *Authors and affiliations removed for double-anonymized review.*

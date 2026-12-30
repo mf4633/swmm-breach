@@ -66,7 +66,7 @@ print(f"Peak Q 5/50/95: "
 Output:
 
 ```
-Peak Q 5/50/95: 82.2 / 148.0 / 235.1 m^3/s
+Peak Q 5/50/95: 56.7 / 112.9 / 208.8 m^3/s
 ```
 
 ## Result
@@ -76,22 +76,12 @@ Peak Q 5/50/95: 82.2 / 148.0 / 235.1 m^3/s
 | Quantity | Value | vs HEC-RAS |
 |---|---:|---:|
 | HEC-RAS 6.6 2D reference | 121.8 m³/s | — |
-| Ensemble 5th percentile | 82 m³/s | 67% of ref |
-| Ensemble median | 148 m³/s | 121% of ref |
-| Ensemble 95th percentile | 235 m³/s | 193% of ref |
+| Ensemble 5th percentile | 57 m³/s | 47% of ref |
+| Ensemble median | 113 m³/s | 93% of ref |
+| Ensemble 95th percentile | 209 m³/s | 172% of ref |
 
-The HEC-RAS reference lies within the 5-95 envelope, and the ensemble
-median is within a factor of 1.21 of HEC-RAS — well inside the
-factor-of-two tolerance commonly used for breach-model agreement.
-
-## Why agreement is close at lagoon scale
-
-The Lower Lagoon is small enough that level-pool dynamics dominate over
-headcut migration, side slopes don't evolve dramatically over the
-breach formation time, and the broad-crested-weir representation of the
-developing breach is a defensible engineering approximation. Compare
-with the [Teton tutorial](teton.md), where these assumptions break down
-and the deterministic point estimate misses observed by ~80%.
+The HEC-RAS value lies within the envelope and the median is close to it. This
+is agreement between two models, not a check against a measured flood.
 
 ## Source
 

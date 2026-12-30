@@ -13,7 +13,7 @@ format specification rather than wrapping `pyswmm` or `swmm-toolkit`.
 
 ## From PyPI
 
-Not yet on PyPI as of v0.7.0. Install from the source repository:
+Not yet on PyPI as of v0.9.0. Install from the source repository:
 
 ## From source
 
@@ -51,7 +51,7 @@ mkdocs serve
 
 ```python
 import swmm_breach
-print(swmm_breach.__version__)  # 0.7.0
+print(swmm_breach.__version__)  # 0.9.0
 ```
 
 A simple end-to-end smoke check:

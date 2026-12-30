@@ -15,9 +15,10 @@ Embankment parameters (from Jarrett & Costa 1986 and Wahl 2004 Table 1):
     Observed B_avg            22.2 m
     Observed t_f             ~0.5 hr (1800 s)
 
-This case fills the volume gap between Anson (~10^5 m^3) and Teton
-(~10^8 m^3) at ~10^6 m^3, demonstrating that the multi-model ensemble
-brackets reference data across nearly four orders of magnitude.
+The ensemble underpredicts this failure.  The observed peak sits at about
+the 95th percentile, so whether the 5-95 envelope "brackets" it depends on
+the residual sigmas chosen and on sampling noise.  Do not claim it as a
+success.
 """
 
 import numpy as np
@@ -45,9 +46,9 @@ def _lawn_lake_storage() -> StorageCurve:
     )
 
 
-def test_multi_model_ensemble_brackets_observed_lawn_lake_peak():
-    """The multi-model 5-95 envelope should bracket the observed
-    Jarrett & Costa (1986) peak of ~510 m^3/s."""
+def test_observed_lawn_lake_peak_is_in_upper_tail_of_ensemble():
+    """The observed ~510 m^3/s (Jarrett & Costa 1986) is an upper-tail
+    outcome of the ensemble, well above its median."""
     ens = ensemble_simulate_multi_model(
         storage=_lawn_lake_storage(),
         crest_elevation_m=H_B_M,
@@ -60,12 +61,8 @@ def test_multi_model_ensemble_brackets_observed_lawn_lake_peak():
         duration_s=3 * 3600,
         rng=np.random.default_rng(20260511),
     )
-    p5 = ens.peak_percentile(5)
-    p95 = ens.peak_percentile(95)
-    assert p5 <= OBS_PEAK_M3S <= p95, (
-        f"Observed Lawn Lake peak {OBS_PEAK_M3S:.0f} m^3/s outside "
-        f"swmm-breach 5-95 envelope [{p5:.0f}, {p95:.0f}] m^3/s"
-    )
+    rank = float(np.mean(ens.peak_flows_m3s < OBS_PEAK_M3S))
+    assert 0.90 < rank < 0.99
 
 
 def test_lawn_lake_ensemble_median_within_factor_of_3():
